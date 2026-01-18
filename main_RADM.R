@@ -106,16 +106,17 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
   ### Start of drift considerations
   ####################################
   
-  traj_name_B = paste(path_to_netcdf, dac[subset[1]], "/", WMO, "/", WMO, "_BRtraj.nc", sep="")
+  # traj_name_B = paste(path_to_netcdf, dac[subset[1]], "/", WMO, "/", WMO, "_BRtraj.nc", sep="")
   traj_name_C = paste(path_to_netcdf, dac[subset[1]], "/", WMO, "/", WMO, "_Rtraj.nc", sep="")
   
-  fnc_B = nc_open(traj_name_B)
+  #fnc_B = nc_open(traj_name_B)
   fnc_C = nc_open(traj_name_C)
   
   temp = ncvar_get(fnc_C, "TEMP")
-  juld_B = ncvar_get(fnc_B, "JULD")
+  #juld_B = ncvar_get(fnc_B, "JULD")
   juld_C = ncvar_get(fnc_C, "JULD")
-  code = ncvar_get(fnc_B, "MEASUREMENT_CODE")
+  #code = ncvar_get(fnc_B, "MEASUREMENT_CODE")
+  code = ncvar_get(fnc_C, "MEASUREMENT_CODE")
   
   drift_C = which(!is.na(temp) & code==290) #290 may not be the only correct code
   
@@ -125,8 +126,9 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
   DRIFT_date = numeric(0)
   DRIFT_name = character(0)
   for (param_name in PARAM_NAMES) {
-    irr = ncvar_get(fnc_B, param_name)
-  
+    # irr = ncvar_get(fnc_B, param_name)
+    irr = ncvar_get(fnc_C, param_name)
+    
     drift_B = which(!is.na(irr) & code==290) #290 may not be the only correct code
     
     if ( length(drift_B)==0 ) {
@@ -135,16 +137,18 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
   
     drift_match = rep(NA, length(drift_B))
     for (i in 1:length(drift_B)) {
-      match_dist = abs(juld_B[drift_B[i]] - juld_C[drift_C])
+    #  match_dist = abs(juld_B[drift_B[i]] - juld_C[drift_C])
+       match_dist = abs(juld_C[drift_B[i]] - juld_C[drift_C])
       drift_match[i] = min(which( match_dist == min(match_dist) ))
     }
   
     DRIFT = c(DRIFT, irr[drift_B])  
     DRIFT_Ts = c(DRIFT_Ts, temp[drift_C[drift_match]])
-    DRIFT_date = c(DRIFT_date, juld_B[drift_B])
+#    DRIFT_date = c(DRIFT_date, juld_B[drift_B])
+    DRIFT_date = c(DRIFT_date, juld_C[drift_B])
     DRIFT_name = c(DRIFT_name, rep(param_name, length(drift_B)))  
   }
-  nc_close(fnc_B)
+#  nc_close(fnc_B)
   nc_close(fnc_C)
   
   drift_dataf = data.frame("PARAM"=DRIFT, "PARAM_Ts"=DRIFT_Ts, 
@@ -299,24 +303,25 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
     names(irr_labels) = PARAM_NAMES
     
     g4 = ggplot(na.omit(drift_dataf), aes(x=PARAM_date_0, y=PARAM, color=PARAM_Ts)) +
-      geom_point(data=function(x){x[!x$is_greylisted & !x$is_drift_outlier, ]}) +
-      geom_point(data=function(x){x[x$is_greylisted & !x$is_drift_outlier, ]}, color="red") +
-      scale_color_viridis() +
-      scale_y_continuous(labels = scientific_formatter) +
+    	geom_point(data=function(x){x[!x$is_greylisted & !x$is_drift_outlier, ]}) +
+    	geom_point(data=function(x){x[x$is_greylisted & !x$is_drift_outlier, ]}, color="red") +
+    	scale_color_viridis() +
+    #   scale_y_continuous(labels = scientific_formatter) +  (uncommenting caused CRASH)
       facet_wrap(~PARAM_name, scale="free_y", 
                  labeller = labeller(PARAM_name = as_labeller(irr_labels, default=label_parsed))) +
       theme_bw() +
       labs(x="Days from the deployment", 
-           y=TeX(paste0("$E_d(\\lambda)$ ($W\\, m^{-2}\\, nm^{-1}$) ;",
-                        "PAR ($\\mu mol\\, m^{-2}\\, s^{-1}$)")), 
+          y=TeX(paste0("$E_d(\\lambda)$ ($W\\, m^{-2}\\, nm^{-1}$) ;",
+                        "PAR ($\\mu mol\\, m^{-2}\\, s^{-1}$)")),
            colour="Sensor\ntemperature (°C)")
+           
     g5 = ggplot(na.omit(drift_dataf_5C), aes(x=PARAM_date_0, y=PARAM, color=PARAM_Ts)) +
       geom_point(data=function(x){x[!x$is_greylisted & !x$is_drift_outlier, ]}) +
       geom_point(data=function(x){x[x$is_greylisted & !x$is_drift_outlier, ]}, color="red") +
       #geom_point(data=function(x){x[x$is_drift_outlier & !x$is_greylisted, ]}, 
       #           color="red", shape=4) +
       scale_color_viridis() +
-      scale_y_continuous(labels = scientific_formatter) +
+      #scale_y_continuous(labels = scientific_formatter) +
       facet_wrap(~PARAM_name, scale="free_y", 
                  labeller = labeller(PARAM_name = as_labeller(irr_labels, default=label_parsed))) +
       theme_bw() +
@@ -328,7 +333,7 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
       geom_point(data=function(x){x[!x$is_greylisted & !x$is_drift_outlier, ]}) +
       geom_point(data=function(x){x[x$is_greylisted & !x$is_drift_outlier, ]}, color="red") +
       scale_color_viridis() +
-      scale_y_continuous(labels = scientific_formatter) +
+      #scale_y_continuous(labels = scientific_formatter) +
       facet_wrap(~PARAM_name, scale="free_y", 
                  labeller = labeller(PARAM_name = as_labeller(irr_labels, default=label_parsed))) +
       theme_bw() +
@@ -340,7 +345,7 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
       geom_point(data=function(x){x[!x$is_greylisted & !x$is_drift_outlier, ]}) +
       geom_point(data=function(x){x[x$is_greylisted & !x$is_drift_outlier, ]}, color="red") +
       scale_color_viridis() +
-      scale_y_continuous(labels = scientific_formatter) +
+      #scale_y_continuous(labels = scientific_formatter) +
       facet_wrap(~PARAM_name, scale="free_y", 
                  labeller = labeller(PARAM_name = as_labeller(irr_labels, default=label_parsed))) +
       theme_bw() +
@@ -348,6 +353,7 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
            y=TeX(paste0("$E_d(\\lambda)$ ($W\\, m^{-2}\\, nm^{-1}$) ;",
                         "PAR ($\\mu mol\\, m^{-2}\\, s^{-1}$)")), 
            colour="Sensor\ntemperature (°C)")
+           
       
     #g4_fit = g4 + geom_line(data=data_fit_drift, mapping=aes(x=x,y=y), color="red")
     g5_fit = g5 + geom_line(data=data_fit_drift, mapping=aes(x=x,y=y), color="red")
@@ -356,6 +362,7 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
     #g6_fit = g6 + geom_line(data=data_fit_DRIFT, mapping=aes(x=x,y=y), color="black")
     g7_fit = g7 + geom_line(data=data_fit_DRIFT, mapping=aes(x=x,y=y), color="black")
     g7_fit_2 = g7_fit + geom_line(data=data_fit_drift, mapping=aes(x=x,y=y), color="red")
+    
     
     if ( dim(drift_dataf)[1] != 0 ) {
       x11(xpos=0, ypos=0)
@@ -623,13 +630,13 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
       geom_point(data=function(x){x[!x$is_greylisted & x$PARAM_pres>pres_cutoff, ]}) +
       #geom_point(data=function(x){x[x$is_greylisted, ]}, color="red") +
       scale_color_viridis(trans='reverse') +
-      scale_y_continuous(labels = scientific_formatter) +
+#      scale_y_continuous(labels = scientific_formatter) +
       facet_wrap(~PARAM_name, scale="free_y", 
                  labeller = labeller(PARAM_name = as_labeller(irr_labels, default=label_parsed))) +
       theme_bw() +
       labs(x="Sensor temperature (°C)", 
-           y=TeX("$E_d(\\lambda)$ ($W\\, m^{-2}\\, nm^{-1}$) ; 
-                   PAR ($\\mu mol\\, m^{-2}\\, s^{-1}$)"), 
+           y=TeX(paste0("$E_d(\\lambda)$ ($W\\, m^{-2}\\, nm^{-1}$) ;",
+                        "PAR ($\\mu mol\\, m^{-2}\\, s^{-1}$)")),
            colour="Pressure (dbar)")#, title="Data from night profiles")
     g1_day = ggplot(na.omit(DAY_dataf), 
                     aes(x=PARAM_Ts, y=PARAM, color=PARAM_pres, group=PARAM_name)) +
@@ -637,13 +644,14 @@ main_RADM <- function(WMO, index_ifremer, index_greylist, path_to_netcdf, n_core
                                   & x$PARAM_pres>pres_cutoff, ]}) +
       #geom_point(data=function(x){x[x$is_greylisted & !x$is_dark_outlier, ]}, color="red") +
       scale_color_viridis(trans='reverse') +
-      scale_y_continuous(labels = scientific_formatter) +
+      #scale_y_continuous(labels = scientific_formatter) +
       facet_wrap(~PARAM_name, scale="free_y", 
                  labeller = labeller(PARAM_name = as_labeller(irr_labels, default=label_parsed))) +
       theme_bw() +
       labs(x="Sensor temperature (°C)", 
-           y=TeX("$E_d(\\lambda)$ ($W\\, m^{-2}\\, nm^{-1}$) ; 
-                   PAR ($\\mu mol\\, m^{-2}\\, s^{-1}$)"), 
+           y=TeX(paste0("$E_d(\\lambda)$ ($W\\, m^{-2}\\, nm^{-1}$) ;",
+           "PAR ($\\mu mol\\, m^{-2}\\, s^{-1}$)")),
+
            colour="Pressure (dbar)")#, title="Data from night profiles")
     
     g2 = g1 + geom_line(data=data_fit, mapping=aes(x=x,y=y), color="red")

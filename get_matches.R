@@ -58,9 +58,12 @@ get_Ts_match <- function(path_to_netcdf, file_name, PARAM_NAME, material="PEEK",
   PRES_C[bad_data_C] = NA
 
   MTIME_B = NULL
-  if ("MTIME" %in% names(filenc_B$var)) {
-    MTIME_B = ncvar_get(filenc_B, "MTIME", start=c(1,id_prof_B), count=c(n_levels_B,1))  
-    MTIME_B[bad_data_B] = NA
+ # if ("MTIME" %in% names(filenc_B$var)) {
+ if ("MTIME" %in% names(filenc_C$var)) {
+ #  MTIME_B = ncvar_get(filenc_B, "MTIME", start=c(1,id_prof_B), count=c(n_levels_B,1))
+    MTIME_B = ncvar_get(filenc_C, "MTIME", start=c(1,id_prof_C), count=c(n_levels_C,1))
+ #  MTIME_B[bad_data_B] = NA     
+    MTIME_B[bad_data_C] = NA
   }
   
   nc_close(filenc_B)
