@@ -27,7 +27,7 @@ sensor_temp <- function(TEMP, PRES_TEMP, PRES_PARAM, material="PEEK", MTIME_PARA
     #assuming 1m/db, time associated to Tw measurements
     Tw_time = (max(Tw_pres) - Tw_pres) / asc_speed
   } else {
-    Tw_time = approx(rev(PRES_PARAM), rev(MTIME_PARAM)*86400, xout=Tw_pres)$y
+    Tw_time = approx(rev(PRES_TEMP), rev(MTIME_PARAM)*86400, xout=Tw_pres)$y
     
     # If necessary, extrapolate the remaining of the axis with 0.1 m/s assumption
     interp_range = range(which(!is.na(Tw_time)))
@@ -50,7 +50,7 @@ sensor_temp <- function(TEMP, PRES_TEMP, PRES_PARAM, material="PEEK", MTIME_PARA
     Ts_star_pres = max(Tw_pres) - Ts_star_time*asc_speed
   } else {
     #Ts_star_pres = approx(rev(PRES_PARAM), rev(MTIME_PARAM)*86400, xout=Tw_pres)$y
-    Ts_star_pres = approx(rev(MTIME_PARAM)*86400, rev(PRES_PARAM), xout=Ts_star_time)$y
+    Ts_star_pres = approx(rev(MTIME_PARAM)*86400, rev(PRES_TEMP), xout=Ts_star_time)$y
     
     # If necessary, extrapolate the remaining of the axis with 0.1 m/s assumption
     interp_range = range(which(!is.na(Ts_star_pres)))
